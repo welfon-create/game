@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#087fb5">
+<title>Worm Arena — Snake Battle</title>
+<style>
+:root{--blue:#087fc0;--deep:#063b83;--cyan:#31d5ef;--gold:#ffc928;--panel:rgba(5,48,112,.88);--line:rgba(255,255,255,.35)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Inter,system-ui,Arial,sans-serif;color:#fff;background:#65c8e2;touch-action:none}button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}#game{position:fixed;inset:0;width:100%;height:100%;display:block;background:#69cce3}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;text-shadow:0 2px 3px #073a73}#score{position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:clamp(38px,8vw,76px);font-weight:1000;line-height:1;color:white;-webkit-text-stroke:2px #082c67;text-shadow:0 4px 0 #082c67,0 0 12px #fff8}
+#rank{position:absolute;right:12px;top:12px;width:min(220px,38vw);padding:9px 12px;background:rgba(8,66,125,.55);border:3px solid #c7f7ffb8;border-radius:14px;font-size:12px;backdrop-filter:blur(4px)}
+.rankrow{display:flex;justify-content:space-between;gap:8px;padding:2px 0;font-weight:800}.rankrow.me{background:#f6fbff;color:#07356e;text-shadow:none;border-radius:4px;padding:3px 5px;margin:2px -5px}
+#hint{position:absolute;left:14px;top:14px;font-weight:900;font-size:clamp(12px,2vw,18px)}
+#joystick{position:absolute;left:5vw;bottom:6vh;width:clamp(110px,18vw,170px);aspect-ratio:1;border:5px solid #ffffff9c;border-radius:50%;background:#ffffff25;pointer-events:auto;display:grid;place-items:center;box-shadow:inset 0 0 20px #fff3}
+#stick{width:38%;aspect-ratio:1;border-radius:50%;background:white;box-shadow:0 4px 12px #12628c66}
+#boost{position:absolute;right:6vw;bottom:10vh;width:clamp(100px,17vw,155px);aspect-ratio:1;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#ffffff32;border:0;pointer-events:auto;font-size:38px;font-weight:1000;text-shadow:0 2px 5px #15608a}
+#boost:active{background:#fff8}
+#menu{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#08376dcc,#0c8db2a8),radial-gradient(circle at 70% 20%,#a3efff,transparent 40%);padding:16px;overflow:auto}
+.menu-card{width:min(680px,96vw);max-height:94vh;overflow:auto;background:linear-gradient(145deg,#168fc9f2,#064b9bf5);border:4px solid #b9f3ff;border-radius:26px;padding:clamp(16px,4vw,30px);box-shadow:0 18px 50px #002b5c99,inset 0 0 0 2px #ffffff45;text-align:center}
+.logo{font-size:clamp(38px,8vw,68px);font-weight:1000;letter-spacing:-3px;text-shadow:0 5px 0 #07356e,0 0 20px #b8f8ff}.logo span{color:#ffdc36}
+.subtitle{opacity:.9;font-weight:800;margin:0 0 18px}
+.preview{height:120px;border-radius:18px;margin:12px 0 18px;background:linear-gradient(135deg,#70d6e8,#3eaccf);position:relative;overflow:hidden;border:2px solid #baf6ff}
+.preview:before{content:"";position:absolute;inset:-30%;background-image:radial-gradient(circle,#ffffff70 2px,transparent 3px);background-size:34px 34px;transform:rotate(-15deg)}
+.preview-worm{position:absolute;left:24%;top:44%;display:flex;gap:3px;transform:rotate(-12deg)}.preview-worm i{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#fff64e,#ff8500);box-shadow:0 3px 4px #8b4800}
+.primary,.secondary{padding:13px 22px;border-radius:14px;font-weight:1000;font-size:clamp(16px,3vw,22px);box-shadow:0 5px 0 #063b78;transition:transform .12s,filter .12s}.primary{background:linear-gradient(#ffe45a,#ffad12);color:#14396c;text-shadow:0 1px #fff8;width:100%;margin:6px 0}.secondary{background:linear-gradient(#43d8ed,#087dbd);border:2px solid #c2f8ff;box-shadow:0 4px 0 #064477;margin:4px}
+button:active{transform:translateY(3px);filter:brightness(.94)}
+.settings{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0}.settings button{font-size:13px;padding:9px 12px;border-radius:10px;background:#06477f;border:1px solid #9deaff}
+#name{width:min(340px,100%);padding:12px;border-radius:12px;border:2px solid #b8efff;background:#eafaff;color:#083b70;font-weight:800;font-size:16px;text-align:center;margin:8px}
+.note{font-size:12px;opacity:.85;line-height:1.5}
+#result{display:none;position:fixed;inset:0;background:#002c5acc;place-items:center;padding:16px}
+#result .menu-card{max-width:440px}
+#mobileTip{font-size:12px;opacity:.85;margin-top:8px}
+#pause{display:none;position:fixed;inset:0;background:#002c5c99;place-items:center}
+#pause .menu-card{max-width:380px}
+#soundToggle{position:fixed;right:12px;bottom:12px;z-index:5;background:#064b8eaa;border:1px solid #c6f5ff;border-radius:10px;padding:8px 11px;display:none}
+@media(orientation:landscape) and (max-height:500px){.menu-card{padding:12px;max-height:96vh}.preview{height:65px;margin:5px}.logo{font-size:38px}.subtitle{margin-bottom:5px}.primary{padding:9px}.settings{margin:3px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div id="hint">👑 Собери светящиеся сферы!</div><div id="score">0</div>
+ <div id="rank"></div>
+ <div id="joystick"><div id="stick"></div></div>
+ <button id="boost" aria-label="Ускорение">↑<br><small style="font-size:13px">BOOST</small></button>
+</div>
+<div id="menu">
+ <div class="menu-card">
+  <div class="logo">WORM <span>ARENA</span></div><p class="subtitle">Большая арена · умные соперники · бесконечная погоня</p>
+  <div class="preview"><div class="preview-worm"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  <input id="name" maxlength="16" value="Player121" placeholder="Имя игрока">
+  <div class="settings">
+   <button id="orientation">📱 Управление: обычное</button>
+   <button id="quality">✨ Эффекты: высокие</button>
+   <button id="sound">🔊 Звук: выкл.</button>
+  </div>
+  <button class="primary" id="play">ИГРАТЬ ▶</button>
+  <div class="settings"><button id="how">Как играть?</button><button id="fullscreen">На весь экран</button></div>
+  <p class="note">Собирай шарики, расти и обходи других червячков. Ускорение расходует массу. На телефоне веди пальцем по джойстику или просто касайся поля.</p>
+  <div id="mobileTip">Перевёрнутый режим меняет ориентацию управления, если держишь телефон вверх ногами.</div>
+ </div>
+</div>
+<div id="result"><div class="menu-card"><div class="logo">ИГРА <span>ОКОНЧЕНА</span></div><h2 id="finalScore">0 очков</h2><p id="finalText">Хорошая попытка!</p><button class="primary" id="again">ЕЩЁ РАЗ</button><button class="secondary" id="toMenu">В МЕНЮ</button></div></div>
+<div id="pause"><div class="menu-card"><div class="logo">ПАУЗА</div><button class="primary" id="resume">ПРОДОЛЖИТЬ</button><button class="secondary" id="restart">ЗАНОВО</button><button class="secondary" id="pauseMenu">В МЕНЮ</button></div></div>
+<button id="soundToggle">Ⅱ Пауза</button>
+<script>
+(()=>{
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=0,H=0,dpr=1,playing=false,paused=false,over=false,reverse=false,high=true,sound=false;
+let world={w:3000,h:2200},camera={x:1500,y:1100},player=null,bots=[],foods=[],particles=[],last=0,score=0,boosting=false,joystick={x:0,y:0,active:false},pointerId=null;
+const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+function worm(name,x,y,color,isPlayer=false){let body=[];for(let i=0;i<16;i++)body.push({x:x-i*9,y});return {name,x,y,angle:rand(0,Math.PI*2),target:0,color,body,r:11,length:16,score:0,speed:isPlayer?138:rand(105,125),isPlayer,boost:false,alive:true,think:0,turn:0}}
+const palette=['#ff8b13','#ef45d1','#43dc55','#35cbe8','#9a67ff','#ff4d53','#ffe044','#f18a44'];
+function spawnFood(x=rand(0,world.w),y=rand(0,world.h),value=1){foods.push({x,y,r:rand(3.5,6),value,color:['#ffcf28','#ff8a12','#e73be5','#39e9e7','#48e04f'][Math.floor(Math.random()*5)],phase:rand(0,6.28)})}
+function init(){foods=[];bots=[];particles=[];for(let i=0;i<430;i++)spawnFood();player=worm(($('name').value.trim()||'Player').slice(0,16),world.w/2,world.h/2,'#ff9f13',true);player.body=[];for(let i=0;i<22;i++)player.body.push({x:player.x-i*8,y:player.y});player.length=22;for(let i=0;i<13;i++){let b=worm(['hotbird','mdogg','nucleotid','koftchi','Carol','Una','Jane','t4ngo','Anna','Player080','goatmik','feedme','WormX'][i],rand(150,world.w-150),rand(150,world.h-150),palette[i%palette.length]);bots.push(b)}score=0;camera.x=player.x;camera.y=player.y}
+function start(){init();playing=true;paused=false;over=false;$('menu').style.display='none';$('result').style.display='none';$('pause').style.display='none';$('hud').style.display='block';$('soundToggle').style.display='block';last=performance.now();requestAnimationFrame(loop)}
+function end(){playing=false;over=true;$('result').style.display='grid';$('finalScore').textContent=score+' очков';$('finalText').textContent='Ты занял '+(1+bots.filter(b=>b.alive&&b.score>score).length)+' место. Попробуй улучшить результат!'}
+function pause(){if(!playing)return;paused=true;$('pause').style.display='grid'}
+function resume(){paused=false;$('pause').style.display='none';last=performance.now();requestAnimationFrame(loop)}
+function aimAt(x,y){if(!player)return;player.target=Math.atan2(y-player.y,x-player.x)}
+function wrapAngle(a){while(a>Math.PI)a-=Math.PI*2;while(a< -Math.PI)a+=Math.PI*2;return a}
+function updateWorm(w,dt){if(!w.alive)return;
+ if(!w.isPlayer){w.think-=dt;if(w.think<=0){w.think=rand(.12,.32);let best=null,bd=1e9;for(const f of foods){let d=(f.x-w.x)**2+(f.y-w.y)**2;if(d<bd){bd=d;best=f}}let tx=best?best.x:w.x+Math.cos(w.angle)*200,ty=best?best.y:w.y+Math.sin(w.angle)*200;
+ // Smart avoidance: steer away from nearby bodies and walls, seek food when safe.
+ let ax=tx-w.x,ay=ty-w.y;for(const other of [player,...bots]){if(!other||other===w||!other.alive)continue;for(let k=0;k<other.body.length;k+=3){let p=other.body[k],dx=w.x-p.x,dy=w.y-p.y,d2=dx*dx+dy*dy;if(d2<125*125&&d2>1){let f=(125-Math.sqrt(d2))/125;ax+=dx/Math.sqrt(d2)*f*380;ay+=dy/Math.sqrt(d2)*f*380}}}
+ if(w.x<170)ax+=350;if(w.x>world.w-170)ax-=350;if(w.y<170)ay+=350;if(w.y>world.h-170)ay-=350;
+ // Opportunistically chase nearby dropped food, but avoid head-on approaches.
+ w.target=Math.atan2(ay,ax);w.boost=bd>240*240&&w.length>18&&Math.random()<.13;
+ }}
+ else {let target=player.target;if(joystick.active){let jx=joystick.x,jy=joystick.y;if(reverse){jx=-jx;jy=-jy}if(Math.hypot(jx,jy)>.12)target=Math.atan2(jy,jx)}w.target=target;w.boost=boosting&&w.length>12}
+ let diff=wrapAngle(w.target-w.angle);w.angle+=clamp(diff,-(w.isPlayer?6.2:4.4)*dt,(w.isPlayer?6.2:4.4)*dt);
+ let speed=w.speed*(w.boost?1.55:1);if(w.boost&&Math.random()<.18){w.length=Math.max(10,w.length-.018);if(Math.random()<.6)spawnFood(w.body[w.body.length-1].x,w.body[w.body.length-1].y,1)}
+ w.x+=Math.cos(w.angle)*speed*dt;w.y+=Math.sin(w.angle)*speed*dt;
+ w.x=clamp(w.x,20,world.w-20);w.y=clamp(w.y,20,world.h-20);
+ w.body.unshift({x:w.x,y:w.y});while(w.body.length>w.length)w.body.pop();
+}
+function collide(){for(const w of [player,...bots]){if(!w.alive)continue;
+ // Food collection
+ for(let i=foods.length-1;i>=0;i--){let f=foods[i];if((w.x-f.x)**2+(w.y-f.y)**2<(w.r+f.r+5)**2){foods.splice(i,1);w.length=Math.min(150,w.length+Math.max(1,f.value));w.score+=f.value;for(let n=0;n<3;n++)particles.push({x:f.x,y:f.y,vx:rand(-30,30),vy:rand(-30,30),life:.35,color:f.color});if(w.isPlayer)score+=f.value}}
+ // Body collision. Player dies on contact; bots respawn after a short reset.
+ for(const other of [player,...bots]){if(!other||other===w||!other.alive)continue;for(let k=5;k<other.body.length;k+=2){let p=other.body[k];if((w.x-p.x)**2+(w.y-p.y)**2<=(w.r+other.r-2)**2){if(w.isPlayer){end();return}else{w.alive=false;for(let j=0;j<w.body.length;j+=2)spawnFood(w.body[j].x,w.body[j].y,2);setTimeout(()=>{if(playing){let fresh=worm(w.name,rand(200,world.w-200),rand(200,world.h-200),w.color);Object.assign(w,fresh)}},1800)}break}}}
+ }
+}
+function update(dt){updateWorm(player,dt);for(const b of bots)updateWorm(b,dt);collide();camera.x+=(player.x-camera.x)*Math.min(1,dt*5);camera.y+=(player.y-camera.y)*Math.min(1,dt*5);for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life<=0)particles.splice(i,1)}while(foods.length<430)spawnFood()}
+function drawBackground(){ctx.fillStyle='#70cfe2';ctx.fillRect(0,0,W,H);let ox=W/2-camera.x%80,oy=H/2-camera.y%80;ctx.strokeStyle='rgba(255,255,255,.11)';ctx.lineWidth=1;for(let y=oy-90;y<H+90;y+=80)for(let x=ox-90;x<W+90;x+=80){ctx.beginPath();for(let i=0;i<6;i++){let a=Math.PI/3*i;let px=x+36*Math.cos(a),py=y+36*Math.sin(a);i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath();ctx.stroke()} }
+function sx(x){return x-camera.x+W/2}function sy(y){return y-camera.y+H/2}
+function drawFood(f,t){let x=sx(f.x),y=sy(f.y);if(x< -20||x>W+20||y< -20||y>H+20)return;let pulse=1+Math.sin(t*.003+f.phase)*.12;ctx.save();ctx.shadowBlur=high?12:0;ctx.shadowColor=f.color;ctx.fillStyle=f.color;ctx.beginPath();ctx.arc(x,y,f.r*pulse,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff9';ctx.beginPath();ctx.arc(x-f.r*.3,y-f.r*.35,Math.max(1,f.r*.25),0,Math.PI*2);ctx.fill();ctx.restore()}
+function drawWorm(w){if(!w.alive)return;for(let i=w.body.length-1;i>=0;i--){let p=w.body[i],x=sx(p.x),y=sy(p.y),r=w.r*(.82+.18*i/w.body.length);if(x< -30||x>W+30||y< -30||y>H+30)continue;ctx.fillStyle=w.color;ctx.shadowBlur=high?7:0;ctx.shadowColor=w.color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#8b430b66';ctx.lineWidth=1;ctx.stroke();if(i===0){ctx.fillStyle='#fff';let ex=Math.cos(w.angle+Math.PI/2)*4,ey=Math.sin(w.angle+Math.PI/2)*4;for(let s of [-1,1]){ctx.beginPath();ctx.arc(x+Math.cos(w.angle)*3+ex*s,y+Math.sin(w.angle)*3+ey*s,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#172c50';ctx.beginPath();ctx.arc(x+Math.cos(w.angle)*4+ex*s,y+Math.sin(w.angle)*4+ey*s,1.8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff'}}}
+ let hx=sx(w.x),hy=sy(w.y);ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#08366c';ctx.strokeText(w.name,hx,hy-22);ctx.fillStyle='white';ctx.fillText(w.name,hx,hy-22)}
+function render(t){drawBackground();for(const f of foods)drawFood(f,t);for(const p of particles){ctx.globalAlpha=clamp(p.life/.35,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(sx(p.x),sy(p.y),3,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;for(const b of bots)drawWorm(b);if(player)drawWorm(player);
+ // world border
+ ctx.strokeStyle='#eaffff88';ctx.lineWidth=5;ctx.strokeRect(sx(0),sy(0),world.w,world.h);
+ $('score').textContent=score;$('rank').innerHTML=[...bots,player].filter(w=>w&&w.alive).sort((a,b)=>b.score-a.score).slice(0,8).map((w,i)=>`<div class="rankrow ${w.isPlayer?'me':''}"><span>${i+1}　${escapeHtml(w.name)}</span><b>${w.score.toLocaleString('ru-RU')}</b></div>`).join('')+`<div class="rankrow me"><span>Ты</span><b>${score}</b></div>`;
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function loop(t){if(!playing||paused)return;let dt=Math.min((t-last)/1000,.04);last=t;update(dt);if(playing)render(t);if(playing&&!paused)requestAnimationFrame(loop)}
+// Touch joystick / pointer controls
+const joy=$('joystick'),stick=$('stick');
+function joyStart(e){e.preventDefault();joystick.active=true;pointerId=e.pointerId;joy.setPointerCapture(pointerId);joyMove(e)}
+function joyMove(e){if(!joystick.active||e.pointerId!==pointerId)return;let r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,m=Math.hypot(dx,dy),max=r.width*.34;if(m>max){dx=dx/m*max;dy=dy/m*max}joystick.x=dx/max;joystick.y=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`}
+function joyEnd(e){if(e.pointerId!==pointerId)return;joystick.active=false;pointerId=null;joystick.x=joystick.y=0;stick.style.transform=''}
+joy.addEventListener('pointerdown',joyStart);joy.addEventListener('pointermove',joyMove);joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+canvas.addEventListener('pointerdown',e=>{if(!playing||paused)return;let dx=e.clientX-W/2,dy=e.clientY-H/2;if(reverse){dx=-dx;dy=-dy}player.target=Math.atan2(dy,dx)});
+$('boost').addEventListener('pointerdown',e=>{e.preventDefault();boosting=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>$('boost').addEventListener(ev,()=>boosting=false));
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();boosting=true}if(e.code==='Escape')paused?resume():pause();if(e.code==='ArrowUp'||e.code==='KeyW')player&&(player.target=-Math.PI/2);if(e.code==='ArrowDown'||e.code==='KeyS')player&&(player.target=Math.PI/2);if(e.code==='ArrowLeft'||e.code==='KeyA')player&&(player.target=Math.PI);if(e.code==='ArrowRight'||e.code==='KeyD')player&&(player.target=0)});addEventListener('keyup',e=>{if(e.code==='Space')boosting=false});
+$('play').onclick=start;$('again').onclick=start;$('toMenu').onclick=()=>{$('result').style.display='none';$('menu').style.display='grid';$('hud').style.display='none';$('soundToggle').style.display='none'};
+$('soundToggle').onclick=pause;$('resume').onclick=resume;$('restart').onclick=start;$('pauseMenu').onclick=()=>{$('pause').style.display='none';playing=false;$('hud').style.display='none';$('soundToggle').style.display='none';$('menu').style.display='grid'};
+$('orientation').onclick=()=>{reverse=!reverse;$('orientation').textContent='📱 Управление: '+(reverse?'перевёрнутое':'обычное')};
+$('quality').onclick=()=>{high=!high;$('quality').textContent='✨ Эффекты: '+(high?'высокие':'экономные')};
+$('sound').onclick=()=>{sound=!sound;$('sound').textContent='🔊 Звук: '+(sound?'вкл.':'выкл.');$('soundToggle').textContent=sound?'Ⅱ Пауза':'Ⅱ Пауза'};
+$('how').onclick=()=>alert('Цель: собирай цветные сферы и увеличивай длину. Не врезайся головой в тела других червей. Джойстик слева управляет направлением, кнопка справа включает ускорение. На ПК — WASD/стрелки и пробел. Включи перевёрнутое управление, если держишь телефон вверх ногами.');
+$('fullscreen').onclick=()=>{let el=document.documentElement;if(!document.fullscreenElement)el.requestFullscreen?.().catch(()=>{});else document.exitFullscreen?.()};
+})();
+</script>
+</body></html>
